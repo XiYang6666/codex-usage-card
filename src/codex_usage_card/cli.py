@@ -1,11 +1,9 @@
 import argparse
 import os
-import re
 import shlex
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import quote
 
 from .collector import collect
 from .renderer import render
@@ -74,41 +72,11 @@ def validate_card(card, root):
         raise ValueError("Refusing to write through a link or outside the repository")
 
 
-def card_link(card):
-    return f"![Codex usage]({quote(card.as_posix())})".encode()
-
-
-def add_link(card, previous):
-    readme = Path("README.md")
-    if readme.is_symlink():
-        raise RuntimeError("README.md is a symlink")
-    data = readme.read_bytes() if readme.exists() else b""
-    link = card_link(card)
-    old = card_link(previous)
-    if old != link and old in data.splitlines():
-        readme.write_bytes(
-            b"".join(
-                line.replace(old, link) if line.rstrip(b"\r\n") == old else line
-                for line in data.splitlines(keepends=True)
-            )
-        )
-    elif not re.search(
-        rb"!\[[^\]\r\n]*\]\(" + re.escape(quote(card.as_posix()).encode()) + rb"\)",
-        data,
-    ):
-        newline = b"\r\n" if b"\r\n" in data else b"\n"
-        with readme.open("ab") as stream:
-            if data:
-                stream.write(newline if data.endswith(b"\n") else newline * 2)
-            stream.write(link + newline)
-
-
 def run(action, output=None):
     root = Path(git("rev-parse", "--show-toplevel")).resolve()
     os.chdir(root)
     if action in ("init", "install", "generate", "hook"):
-        previous = configured_card()
-        card = output or previous
+        card = output or configured_card()
         validate_card(card, root)
     if action in ("init", "install", "uninstall"):
         manage_hook(action == "uninstall")
@@ -138,8 +106,6 @@ def run(action, output=None):
         card.write_bytes(content)
     if action == "hook":
         git("--literal-pathspecs", "add", "--", card.as_posix())
-    elif action == "init":
-        add_link(card, previous)
 
 
 def main():

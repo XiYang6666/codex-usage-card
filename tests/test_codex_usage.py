@@ -62,7 +62,9 @@ class UsageTest(unittest.TestCase):
         self.log("sessions/copy.jsonl", "a", 100)
         self.log("sessions/ignored.jsonl", "private", 900, self.root.parent)
         self.run_cmd(*self.cli, "init")
-        self.run_cmd("git", "add", "README.md")
+        self.assertFalse((self.root / "README.md").exists())
+        (self.root / "main.py").touch()
+        self.run_cmd("git", "add", "main.py")
         self.run_cmd(
             "git",
             "-c",
@@ -89,10 +91,7 @@ class UsageTest(unittest.TestCase):
         path = "docs/my cards/usage.svg"
         self.run_cmd(*self.cli, "init", "--output", path)
         self.run_cmd(*self.cli, "init")
-        self.assertEqual(
-            (self.root / "README.md").read_text(),
-            "![Codex usage](docs/my%20cards/usage.svg)\n",
-        )
+        self.assertTrue((self.root / path).exists())
         self.assertTrue(self.card.exists())
         self.run_cmd(*self.cli, "generate", "-o", "preview.svg")
         self.assertTrue((self.root / "preview.svg").exists())
@@ -124,28 +123,13 @@ class UsageTest(unittest.TestCase):
         self.run_cmd(*self.cli, "generate")
         self.assertFalse(self.card.exists())
 
-    def test_readme_path_example_is_not_an_image(self):
-        self.log("sessions/a.jsonl", "abc", 100)
-        readme = self.root / "README.md"
-        readme.write_text("Default output: `assets/codex-usage.svg`\n")
-        self.run_cmd(*self.cli, "init")
-        self.assertIn("![Codex usage](assets/codex-usage.svg)", readme.read_text())
-        readme.write_text("![Project stats](assets/codex-usage.svg)\n")
-        self.run_cmd(*self.cli, "init")
-        self.assertEqual(
-            readme.read_text(), "![Project stats](assets/codex-usage.svg)\n"
-        )
-
     def test_init_and_uninstall(self):
         self.log("sessions/a.jsonl", "abc", 100)
         readme = self.root / "README.md"
         readme.write_bytes(b"# Example\r\n")
         for _ in range(2):
             self.run_cmd(*self.cli, "init")
-        self.assertEqual(
-            readme.read_bytes(),
-            b"# Example\r\n\r\n![Codex usage](assets/codex-usage.svg)\r\n",
-        )
+        self.assertEqual(readme.read_bytes(), b"# Example\r\n")
         self.assertIn(b"100 tokens", self.run_cmd(*self.cli, "stats").stdout)
         self.run_cmd(*self.cli, "uninstall")
         self.assertFalse((self.root / ".git/hooks/pre-commit").exists())

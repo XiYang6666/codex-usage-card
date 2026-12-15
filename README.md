@@ -6,7 +6,7 @@
 
 在工具源码目录执行 `uv tool install --editable .` 或 `pipx install --editable .`。安装后保留源码目录。
 
-在目标 Git 仓库运行 `codex-usage-card init`。这会安装本地 pre-commit 钩子，有数据时生成 `assets/codex-usage.svg` 并在 README.md 末尾追加一次图片引用。请将 README 和卡片纳入版本控制。没有数据时，等有日志后再次运行 init。每次克隆后需重新安装钩子。
+在目标 Git 仓库运行 `codex-usage-card init`。这会安装本地 pre-commit 钩子，有数据时生成 `assets/codex-usage.svg`。工具不会创建或修改 README。没有数据时，等有日志后再次运行 init。每次克隆后需重新安装钩子。
 
 ## 自定义 SVG 保存位置
 
@@ -18,9 +18,9 @@ codex-usage-card init -o docs/images/usage.svg
 
 `init` 和 `install` 会将路径记在当前仓库的本地 Git 配置 `codex-usage-card.output` 中，后续生成和提交都沿用该路径。重新克隆后需再次设置。要恢复默认位置，运行 `codex-usage-card init -o assets/codex-usage.svg`。
 
-切换位置时，建议直接运行 `init -o 新路径.svg`。成功生成后，工具会更新 README 中原先自动添加的图片行，旧 SVG 文件会保留。`install` 只设置钩子和路径。
+切换位置时，建议直接运行 `init -o 新路径.svg`。旧 SVG 文件会保留。`install` 只设置钩子和路径。
 
-临时导出可运行 `codex-usage-card generate -o preview.svg`，不会改变仓库设置、修改 README 或暂存文件。
+临时导出可运行 `codex-usage-card generate -o preview.svg`，不会改变仓库设置或暂存文件。
 
 ## codex-usage-card 子命令
 
@@ -28,7 +28,7 @@ codex-usage-card init -o docs/images/usage.svg
 - `generate` 刷新卡片，不暂存。
 - `install` 仅安装钩子。已有其他钩子或自定义 core.hooksPath 时，请在现有流程中调用 `codex-usage-card hook`。
 - `hook` 在提交前刷新并暂存 SVG，遇到未暂存的卡片改动时跳过。错误会阻止提交。
-- `uninstall` 只移除当前安装生成的钩子，保留 README 和卡片。卸载工具或移动源码目录前，先在各接入仓库执行此命令。
+- `uninstall` 只移除当前安装生成的钩子，保留卡片。卸载工具或移动源码目录前，先在各接入仓库执行此命令。
 
 ## 开发检查
 
