@@ -2,6 +2,8 @@
 
 从本机 Codex 会话生成项目用量 SVG。需要 Git 和 Python 3.9+，运行时无第三方 Python 依赖。
 
+![Codex usage](assets/codex-usage.svg)
+
 在工具源码目录执行 `uv tool install --editable .` 或 `pipx install --editable .`。安装后保留源码目录。
 
 在目标 Git 仓库运行 `codex-usage-card init`。这会安装本地 pre-commit 钩子，有数据时生成 `assets/codex-usage.svg` 并在 README.md 末尾追加一次图片引用。请将 README 和卡片纳入版本控制。没有数据时，等有日志后再次运行 init。每次克隆后需重新安装钩子。

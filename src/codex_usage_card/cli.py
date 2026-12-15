@@ -1,5 +1,6 @@
 import argparse
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -91,7 +92,10 @@ def add_link(card, previous):
                 for line in data.splitlines(keepends=True)
             )
         )
-    elif link not in data and card.as_posix().encode() not in data:
+    elif not re.search(
+        rb"!\[[^\]\r\n]*\]\(" + re.escape(quote(card.as_posix()).encode()) + rb"\)",
+        data,
+    ):
         newline = b"\r\n" if b"\r\n" in data else b"\n"
         with readme.open("ab") as stream:
             if data:
