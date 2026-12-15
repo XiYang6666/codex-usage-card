@@ -19,7 +19,8 @@ def render(models, totals, days, sessions):
     end = max(days)
     trend = [days[end - timedelta(days=i)] for i in reversed(range(30))]
     height = 215 + 28 * len(rows)
-    svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="760" height="{height}" viewBox="0 0 760 {height}" role="img">
+    svg = [
+        f'''<svg xmlns="http://www.w3.org/2000/svg" width="760" height="{height}" viewBox="0 0 760 {height}" role="img">
 <title>Codex usage · {total:,} tokens · {sessions} sessions</title>
 <style>
   rect.bg {{fill:#ffffff;stroke:#d0d7de}}
@@ -32,29 +33,38 @@ def render(models, totals, days, sessions):
     text {{fill:#e6edf3}} .label {{fill:#9caec3}}
   }}
 </style>
-<rect class="bg" x=".5" y=".5" width="759" height="{height-1}" rx="14"/>
+<rect class="bg" x=".5" y=".5" width="759" height="{height - 1}" rx="14"/>
 <text class="strong" x="26" y="32">Codex usage</text>
 <text class="label" x="734" y="32" text-anchor="end">LOCAL SESSIONS · {sessions}   /   {end} UTC</text>
 <text class="big" x="25" y="78">{total:,}</text>
 <text class="label" x="26" y="100">TOTAL TOKENS</text>
-<text class="label" x="444" y="100">DAILY TOKENS · 30 DAYS</text>''']
+<text class="label" x="444" y="100">DAILY TOKENS · 30 DAYS</text>'''
+    ]
     for i, count in enumerate(trend):
         h = max(2, 36 * count / max(trend))
-        svg.append(f'<rect x="{444+i*9.7:.1f}" y="{81-h:.1f}" width="7" height="{h:.1f}" rx="1" fill="{COLORS[0]}" opacity="{1 if count else 0.2}"/>')
+        svg.append(
+            f'<rect x="{444 + i * 9.7:.1f}" y="{81 - h:.1f}" width="7" height="{h:.1f}" rx="1" fill="{COLORS[0]}" opacity="{1 if count else 0.2}"/>'
+        )
     x = 26
     for i, (name, count) in enumerate(rows):
         width = 708 * count / total
         y = 153 + i * 28
         label = escape(name if len(name) <= 36 else name[:35] + "…")
         svg.append(f'''<rect x="{x:.2f}" y="118" width="{width:.2f}" height="9" fill="{COLORS[i]}"/>
-<circle cx="31" cy="{y-5}" r="5" fill="{COLORS[i]}"/>
+<circle cx="31" cy="{y - 5}" r="5" fill="{COLORS[i]}"/>
 <text x="46" y="{y}">{label}</text>
 <text x="620" y="{y}" text-anchor="end">{count:,}</text>
-<text class="strong" x="734" y="{y}" text-anchor="end">{count/total:.2%}</text>''')
+<text class="strong" x="734" y="{y}" text-anchor="end">{count / total:.2%}</text>''')
         x += width
-    for i, (key, title) in enumerate((("input", "Input"), ("cached_input", "↳ Cached"),
-                                      ("output", "Output"), ("reasoning_output", "↳ Reasoning"))):
+    for i, (key, title) in enumerate(
+        (
+            ("input", "Input"),
+            ("cached_input", "↳ Cached"),
+            ("output", "Output"),
+            ("reasoning_output", "↳ Reasoning"),
+        )
+    ):
         x = 26 + i * 180
-        svg.append(f'''<text class="label" x="{x}" y="{height-43}">{title}</text>
-<text class="strong" x="{x}" y="{height-20}">{compact(totals[key + "_tokens"])}</text>''')
+        svg.append(f'''<text class="label" x="{x}" y="{height - 43}">{title}</text>
+<text class="strong" x="{x}" y="{height - 20}">{compact(totals[key + "_tokens"])}</text>''')
     return "\n".join(svg + ["</svg>", ""])

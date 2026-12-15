@@ -1,11 +1,11 @@
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 
 class UsageTest(unittest.TestCase):
@@ -20,9 +20,14 @@ class UsageTest(unittest.TestCase):
 
     def run_cmd(self, *args, check=True):
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        env.update(CODEX_HOME=str(self.home), GIT_CONFIG_GLOBAL=os.devnull,
-                   GIT_CONFIG_NOSYSTEM="1")
-        result = subprocess.run(args, cwd=self.root, env=env, capture_output=True)
+        env.update(
+            CODEX_HOME=str(self.home),
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+        )
+        result = subprocess.run(
+            args, cwd=self.root, env=env, capture_output=True, check=False
+        )
         if check:
             self.assertEqual(result.returncode, 0, result.stderr)
         return result
@@ -32,12 +37,24 @@ class UsageTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         usage = {"total_tokens": total, "input_tokens": total - 1, "output_tokens": 1}
         events = [
-            {"type": "session_meta", "payload": {"id": "one", "cwd": str(cwd or self.root)}},
+            {
+                "type": "session_meta",
+                "payload": {"id": "one", "cwd": str(cwd or self.root)},
+            },
             {"type": "turn_context", "payload": {"model": model}},
-            {"type": "event_msg", "timestamp": f"2026-01-0{total // 100}T00:00:00Z",
-             "payload": {"type": "token_count", "info": {"total_token_usage": usage}}},
+            {
+                "type": "event_msg",
+                "timestamp": f"2026-01-0{total // 100}T00:00:00Z",
+                "payload": {
+                    "type": "token_count",
+                    "info": {"total_token_usage": usage},
+                },
+            },
         ]
-        path.write_text("".join(json.dumps(e) + "\n" for e in events) + '{"partial"', encoding="utf8")
+        path.write_text(
+            "".join(json.dumps(e) + "\n" for e in events) + '{"partial"',
+            encoding="utf8",
+        )
 
     def test_commit(self):
         self.log("sessions/new.jsonl", "auto/b&c", 300)
@@ -46,8 +63,16 @@ class UsageTest(unittest.TestCase):
         self.log("sessions/ignored.jsonl", "private", 900, self.root.parent)
         self.run_cmd(*self.cli, "init")
         self.run_cmd("git", "add", "README.md")
-        self.run_cmd("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
-                     "commit", "-m", "test\n\nCo-authored-by: Codex <codex@openai.com>")
+        self.run_cmd(
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-m",
+            "test\n\nCo-authored-by: Codex <codex@openai.com>",
+        )
         svg = self.run_cmd("git", "show", "HEAD:assets/codex-usage.svg").stdout
         text = " ".join(ET.fromstring(svg).itertext())
         self.assertIn("300 tokens · 1 sessions", text)
@@ -64,8 +89,10 @@ class UsageTest(unittest.TestCase):
         path = "docs/my cards/usage.svg"
         self.run_cmd(*self.cli, "init", "--output", path)
         self.run_cmd(*self.cli, "init")
-        self.assertEqual((self.root / "README.md").read_text(),
-                         "![Codex usage](docs/my%20cards/usage.svg)\n")
+        self.assertEqual(
+            (self.root / "README.md").read_text(),
+            "![Codex usage](docs/my%20cards/usage.svg)\n",
+        )
         self.assertTrue(self.card.exists())
         self.run_cmd(*self.cli, "generate", "-o", "preview.svg")
         self.assertTrue((self.root / "preview.svg").exists())
@@ -90,7 +117,9 @@ class UsageTest(unittest.TestCase):
         hook = self.root / ".git/hooks/pre-commit"
         hook.parent.mkdir(exist_ok=True)
         hook.write_text("existing")
-        self.assertNotEqual(self.run_cmd(*self.cli, "install", check=False).returncode, 0)
+        self.assertNotEqual(
+            self.run_cmd(*self.cli, "install", check=False).returncode, 0
+        )
         self.assertEqual(hook.read_text(), "existing")
         self.run_cmd(*self.cli, "generate")
         self.assertFalse(self.card.exists())
@@ -101,7 +130,10 @@ class UsageTest(unittest.TestCase):
         readme.write_bytes(b"# Example\r\n")
         for _ in range(2):
             self.run_cmd(*self.cli, "init")
-        self.assertEqual(readme.read_bytes(), b"# Example\r\n\r\n![Codex usage](assets/codex-usage.svg)\r\n")
+        self.assertEqual(
+            readme.read_bytes(),
+            b"# Example\r\n\r\n![Codex usage](assets/codex-usage.svg)\r\n",
+        )
         self.assertIn(b"100 tokens", self.run_cmd(*self.cli, "stats").stdout)
         self.run_cmd(*self.cli, "uninstall")
         self.assertFalse((self.root / ".git/hooks/pre-commit").exists())

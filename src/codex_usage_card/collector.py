@@ -1,8 +1,7 @@
+import json
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
-
-import json
 
 
 def collect(home, root):
@@ -33,13 +32,20 @@ def collect(home, root):
                     payload = event["payload"]
                     if event["type"] == "turn_context":
                         model = (payload.get("model") or "unknown").split("/")[-1]
-                    elif event["type"] == "event_msg" and payload.get("type") == "token_count":
+                    elif (
+                        event["type"] == "event_msg"
+                        and payload.get("type") == "token_count"
+                    ):
                         usage = (payload.get("info") or {}).get("total_token_usage")
                         if not usage:
                             continue
                         stamp = event["timestamp"]
-                        inherited = meta.get("forked_from_id") and stamp < meta["timestamp"]
-                        records[session].append((stamp, None if inherited else model, usage))
+                        inherited = (
+                            meta.get("forked_from_id") and stamp < meta["timestamp"]
+                        )
+                        records[session].append(
+                            (stamp, None if inherited else model, usage)
+                        )
 
     # Resuming a session can create another file with overlapping cumulative totals.
     sessions = 0

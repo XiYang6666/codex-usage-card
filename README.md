@@ -28,9 +28,15 @@ codex-usage-card init -o docs/images/usage.svg
 - `hook` 在提交前刷新并暂存 SVG，遇到未暂存的卡片改动时跳过。错误会阻止提交。
 - `uninstall` 只移除当前安装生成的钩子，保留 README 和卡片。卸载工具或移动源码目录前，先在各接入仓库执行此命令。
 
-## 测试
+## 开发检查
 
-在源码目录运行 `uv run python -m unittest discover -s tests -v`。
+在源码目录运行以下命令检查代码、格式和功能。
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m unittest discover -s tests -v
+```
 
 ## 统计范围
 
