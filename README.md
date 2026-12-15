@@ -6,6 +6,20 @@
 
 在目标 Git 仓库运行 `codex-usage-card init`。这会安装本地 pre-commit 钩子，有数据时生成 `assets/codex-usage.svg` 并在 README.md 末尾追加一次图片引用。请将 README 和卡片纳入版本控制。没有数据时，等有日志后再次运行 init。每次克隆后需重新安装钩子。
 
+## 自定义 SVG 保存位置
+
+用 `-o` 或 `--output` 指定相对于仓库根目录的 `.svg` 文件路径，缺少的目录会自动创建。
+
+```sh
+codex-usage-card init -o docs/images/usage.svg
+```
+
+`init` 和 `install` 会将路径记在当前仓库的本地 Git 配置 `codex-usage-card.output` 中，后续生成和提交都沿用该路径。重新克隆后需再次设置。要恢复默认位置，运行 `codex-usage-card init -o assets/codex-usage.svg`。
+
+切换位置时，建议直接运行 `init -o 新路径.svg`。成功生成后，工具会更新 README 中原先自动添加的图片行，旧 SVG 文件会保留。`install` 只设置钩子和路径。
+
+临时导出可运行 `codex-usage-card generate -o preview.svg`，不会改变仓库设置、修改 README 或暂存文件。
+
 ## codex-usage-card 子命令
 
 - `stats` 在终端查看总量与模型分布。

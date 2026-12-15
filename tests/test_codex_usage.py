@@ -58,6 +58,34 @@ class UsageTest(unittest.TestCase):
         self.run_cmd(*self.cli, "hook")
         self.assertEqual(self.card.read_text(), "manual change")
 
+    def test_custom_output(self):
+        self.log("sessions/a.jsonl", "abc", 100)
+        self.run_cmd(*self.cli, "init")
+        path = "docs/my cards/usage.svg"
+        self.run_cmd(*self.cli, "init", "--output", path)
+        self.run_cmd(*self.cli, "init")
+        self.assertEqual((self.root / "README.md").read_text(),
+                         "![Codex usage](docs/my%20cards/usage.svg)\n")
+        self.assertTrue(self.card.exists())
+        self.run_cmd(*self.cli, "generate", "-o", "preview.svg")
+        self.assertTrue((self.root / "preview.svg").exists())
+        (self.root / path).unlink()
+        self.run_cmd(*self.cli, "generate")
+        self.assertTrue((self.root / path).exists())
+        self.run_cmd(*self.cli, "hook")
+        self.assertEqual(self.run_cmd("git", "ls-files").stdout.strip(), path.encode())
+
+    def test_install_output_and_invalid_paths(self):
+        for path in ("../out.svg", ".git/out.svg", "README.md", str(self.card)):
+            result = self.run_cmd(*self.cli, "init", "-o", path, check=False)
+            self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / ".git/hooks/pre-commit").exists())
+        self.run_cmd(*self.cli, "install", "-o", "usage.svg")
+        self.log("sessions/a.jsonl", "abc", 100)
+        self.run_cmd(*self.cli, "hook")
+        self.assertTrue((self.root / "usage.svg").exists())
+        self.assertFalse(self.card.exists())
+
     def test_existing_hook_and_no_data(self):
         hook = self.root / ".git/hooks/pre-commit"
         hook.parent.mkdir(exist_ok=True)

@@ -4,12 +4,14 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+from urllib.parse import quote
 
 from .collector import collect
 from .renderer import render
 
 
-CARD = Path("assets/codex-usage.svg")
+DEFAULT_CARD = Path("assets/codex-usage.svg")
+OUTPUT_KEY = "codex-usage-card.output"
 
 
 def git(*args):
@@ -35,28 +37,63 @@ def manage_hook(remove=False):
     hook.chmod(0o755)
 
 
-def add_link():
+def configured_card():
+    result = subprocess.run(["git", "config", "--local", "--get", OUTPUT_KEY],
+                            stdout=subprocess.PIPE, encoding="utf-8")
+    if result.returncode == 1:
+        return DEFAULT_CARD
+    result.check_returncode()
+    return Path(result.stdout.removesuffix("\n"))
+
+
+def validate_card(card, root):
+    if (card.anchor or card.suffix.lower() != ".svg" or ".." in card.parts
+            or any(part.lower() == ".git" for part in card.parts)):
+        raise ValueError("Output must be a repository-relative .svg path outside .git")
+    if (any(path.is_symlink() for path in (card, *card.parents))
+            or not card.resolve().is_relative_to(root)):
+        raise ValueError("Refusing to write through a link or outside the repository")
+
+
+def card_link(card):
+    return f"![Codex usage]({quote(card.as_posix())})".encode()
+
+
+def add_link(card, previous):
     readme = Path("README.md")
     if readme.is_symlink():
         raise RuntimeError("README.md is a symlink")
     data = readme.read_bytes() if readme.exists() else b""
-    if CARD.as_posix().encode() not in data:
+    link = card_link(card)
+    old = card_link(previous)
+    if old != link and old in data.splitlines():
+        readme.write_bytes(b"".join(
+            line.replace(old, link) if line.rstrip(b"\r\n") == old else line
+            for line in data.splitlines(keepends=True)
+        ))
+    elif link not in data and card.as_posix().encode() not in data:
         newline = b"\r\n" if b"\r\n" in data else b"\n"
         with readme.open("ab") as stream:
             if data:
                 stream.write(newline if data.endswith(b"\n") else newline * 2)
-            stream.write(f"![Codex usage]({CARD.as_posix()})".encode() + newline)
+            stream.write(link + newline)
 
 
-def run(action):
+def run(action, output=None):
     root = Path(git("rev-parse", "--show-toplevel")).resolve()
     os.chdir(root)
+    if action in ("init", "install", "generate", "hook"):
+        previous = configured_card()
+        card = output or previous
+        validate_card(card, root)
     if action in ("init", "install", "uninstall"):
         manage_hook(action == "uninstall")
+        if output is not None:
+            git("config", "--local", OUTPUT_KEY, output.as_posix())
         print("Hook removed." if action == "uninstall" else "Hook installed.")
         if action != "init":
             return
-    if action in ("hook", "init") and git("diff", "--name-only", "--", str(CARD)):
+    if action in ("hook", "init") and git("--literal-pathspecs", "diff", "--name-only", "--", card.as_posix()):
         print("Skipping Codex card with unstaged changes.", file=sys.stderr)
         return
     data = collect(Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), root)
@@ -69,23 +106,26 @@ def run(action):
         for model, count in models.most_common():
             print(f"{model}: {count:,}")
         return
-    if CARD.is_symlink() or CARD.parent.is_symlink():
-        raise RuntimeError("Refusing to overwrite a symlink")
     content = render(*data).encode()
-    if not CARD.exists() or CARD.read_bytes() != content:
-        CARD.parent.mkdir(parents=True, exist_ok=True)
-        CARD.write_bytes(content)
+    if not card.exists() or card.read_bytes() != content:
+        card.parent.mkdir(parents=True, exist_ok=True)
+        card.write_bytes(content)
     if action == "hook":
-        git("add", "--", str(CARD))
+        git("--literal-pathspecs", "add", "--", card.as_posix())
     elif action == "init":
-        add_link()
+        add_link(card, previous)
 
 
 def main():
     parser = argparse.ArgumentParser(prog="codex-usage-card")
     parser.add_argument("action", choices=["init", "install", "generate", "stats", "uninstall", "hook"])
+    parser.add_argument("-o", "--output", type=Path, metavar="PATH",
+                        help="Repository-relative SVG path. Saved by init/install, one-time for generate.")
+    args = parser.parse_args()
+    if args.output is not None and args.action not in ("init", "install", "generate"):
+        parser.error("--output is supported by init, install and generate")
     try:
-        run(parser.parse_args().action)
+        run(args.action, args.output)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         sys.exit(f"Codex usage: {error}")
 
