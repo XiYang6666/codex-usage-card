@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="271" viewBox="0 0 760 271" role="img">
-<title>Codex usage · 2,112,801 tokens · 6 sessions</title>
+<title>Codex usage · 2,465,577 tokens · 8 sessions</title>
 <style>
   rect.bg {fill:#ffffff;stroke:#d0d7de}
   text {font:14px system-ui,sans-serif;fill:#1f2937}
@@ -13,8 +13,8 @@
 </style>
 <rect class="bg" x=".5" y=".5" width="759" height="270" rx="14"/>
 <text class="strong" x="26" y="32">Codex usage</text>
-<text class="label" x="734" y="32" text-anchor="end">LOCAL SESSIONS · 6   /   2026-12-15 UTC</text>
-<text class="big" x="25" y="78">2,112,801</text>
+<text class="label" x="734" y="32" text-anchor="end">LOCAL SESSIONS · 8   /   2026-12-15 UTC</text>
+<text class="big" x="25" y="78">2,465,577</text>
 <text class="label" x="26" y="100">TOTAL TOKENS</text>
 <text class="label" x="444" y="100">DAILY TOKENS · 30 DAYS</text>
 <rect x="444.0" y="79.0" width="7" height="2.0" rx="1" fill="#4089ed" opacity="0.2"/>
@@ -47,22 +47,22 @@
 <rect x="705.9" y="79.0" width="7" height="2.0" rx="1" fill="#4089ed" opacity="0.2"/>
 <rect x="715.6" y="79.0" width="7" height="2.0" rx="1" fill="#4089ed" opacity="0.2"/>
 <rect x="725.3" y="45.0" width="7" height="36.0" rx="1" fill="#4089ed" opacity="1"/>
-<rect x="26.00" y="118" width="628.60" height="9" fill="#4089ed"/>
+<rect x="26.00" y="118" width="626.68" height="9" fill="#4089ed"/>
 <circle cx="31" cy="148" r="5" fill="#4089ed"/>
 <text x="46" y="153">gpt-6.3-astra</text>
-<text x="620" y="153" text-anchor="end">1,875,844</text>
-<text class="strong" x="734" y="153" text-anchor="end">88.78%</text>
-<rect x="654.60" y="118" width="79.40" height="9" fill="#19b59b"/>
+<text x="620" y="153" text-anchor="end">2,182,390</text>
+<text class="strong" x="734" y="153" text-anchor="end">88.51%</text>
+<rect x="652.68" y="118" width="81.32" height="9" fill="#19b59b"/>
 <circle cx="31" cy="176" r="5" fill="#19b59b"/>
 <text x="46" y="181">codex-auto-review</text>
-<text x="620" y="181" text-anchor="end">236,957</text>
-<text class="strong" x="734" y="181" text-anchor="end">11.22%</text>
+<text x="620" y="181" text-anchor="end">283,187</text>
+<text class="strong" x="734" y="181" text-anchor="end">11.49%</text>
 <text class="label" x="26" y="228">Input</text>
-<text class="strong" x="26" y="251">2.10M</text>
+<text class="strong" x="26" y="251">2.45M</text>
 <text class="label" x="206" y="228">↳ Cached</text>
-<text class="strong" x="206" y="251">1.99M</text>
+<text class="strong" x="206" y="251">2.31M</text>
 <text class="label" x="386" y="228">Output</text>
-<text class="strong" x="386" y="251">12.29K</text>
+<text class="strong" x="386" y="251">15.67K</text>
 <text class="label" x="566" y="228">↳ Reasoning</text>
-<text class="strong" x="566" y="251">927</text>
+<text class="strong" x="566" y="251">1.56K</text>
 </svg>
