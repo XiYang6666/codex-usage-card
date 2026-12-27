@@ -1,15 +1,39 @@
 import json
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import date
+from itertools import chain
 from pathlib import Path
+
+
+@contextmanager
+def _open_log(path):
+    if path.suffix.lower() != ".zst":
+        with path.open("rb") as stream:
+            yield stream
+        return
+
+    try:
+        from compression import zstd
+    except ImportError as exc:
+        raise RuntimeError(
+            "Reading .jsonl.zst logs requires Python 3.14+ with compression.zstd."
+        ) from exc
+
+    try:
+        with zstd.open(path, "rb") as stream:
+            yield stream
+    except (zstd.ZstdError, EOFError) as exc:
+        raise ValueError(f"Cannot decompress {path.name}: {exc}") from exc
 
 
 def collect(home, root):
     models, totals, days = Counter(), Counter(), Counter()
     records = defaultdict(list)
     for directory in ("sessions", "archived_sessions"):
-        for path in (home / directory).rglob("*.jsonl"):
-            with path.open("rb") as stream:
+        folder = home / directory
+        for path in chain(folder.rglob("*.jsonl"), folder.rglob("*.jsonl.zst")):
+            with _open_log(path) as stream:
                 header = stream.readline()
                 if not header.endswith(b"\n"):
                     continue

@@ -1,6 +1,6 @@
 # codex-usage-card
 
-从本机 Codex 会话生成项目用量 SVG。需要 Git 和 Python 3.9+，运行时无第三方 Python 依赖。
+从本机 Codex 会话生成项目用量 SVG。需要 Git 和 Python 3.9+，读取压缩日志需要 Python 3.14+ 的标准库模块 `compression.zstd`。运行时无第三方 Python 依赖。
 
 ![Codex usage](assets/codex-usage.svg)
 
@@ -42,6 +42,8 @@ uv run python -m unittest discover -s tests -v
 
 ## 统计范围
 
-读取 `CODEX_HOME`（默认 `~/.codex`）中的 `sessions/` 和 `archived_sessions/`。按初始工作目录匹配仓库及其子目录。仅统计有用量记录的会话，按会话 ID 合并日志，按时间将累计值新增部分归入当时的模型。相同模型的路由前缀会合并。日期为最后一条计入统计的 UTC 用量日期，柱状图覆盖截至该日的 30 天。
+读取 `CODEX_HOME`（默认 `~/.codex`）中的 `sessions/` 和 `archived_sessions/`，同时扫描 `.jsonl` 和 `.jsonl.zst`。如果缺少解压支持或解压失败，工具会报错并保留已有卡片，提交钩子也会中止本次提交。
+
+按初始工作目录匹配仓库及其子目录。仅统计有用量记录的会话，按会话 ID 合并普通和压缩日志，按时间将累计值新增部分归入当时的模型。相同模型的路由前缀会合并。日期为最后一条计入统计的 UTC 用量日期，柱状图覆盖截至该日的 30 天。
 
 缓存输入和推理输出分别是输入和输出的子项。卡片只包含汇总信息和模型标识。首次发布前请检查模型名称是否适合公开。换机、移动仓库、清理历史、使用其他工作树或切换提交者都可能导致统计减少。多人项目建议只在一台统计机上安装。

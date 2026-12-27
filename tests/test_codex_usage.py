@@ -7,6 +7,11 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+try:
+    from compression import zstd
+except ImportError:
+    zstd = None
+
 
 class UsageTest(unittest.TestCase):
     def setUp(self):
@@ -32,14 +37,14 @@ class UsageTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
-    def log(self, name, model, total, cwd=None):
+    def log(self, name, model, total, cwd=None, session="one"):
         path = self.home / name
         path.parent.mkdir(parents=True, exist_ok=True)
         usage = {"total_tokens": total, "input_tokens": total - 1, "output_tokens": 1}
         events = [
             {
                 "type": "session_meta",
-                "payload": {"id": "one", "cwd": str(cwd or self.root)},
+                "payload": {"id": session, "cwd": str(cwd or self.root)},
             },
             {"type": "turn_context", "payload": {"model": model}},
             {
@@ -51,10 +56,31 @@ class UsageTest(unittest.TestCase):
                 },
             },
         ]
-        path.write_text(
-            "".join(json.dumps(e) + "\n" for e in events) + '{"partial"',
-            encoding="utf8",
+        data = ("".join(json.dumps(e) + "\n" for e in events) + '{"partial"').encode()
+        path.write_bytes(zstd.compress(data) if path.suffix == ".zst" else data)
+
+    @unittest.skipIf(zstd is None, "compression.zstd unavailable")
+    def test_compressed_sessions_merge_with_plain_logs(self):
+        self.log("archived_sessions/old.jsonl.zst", "old", 100, self.root / "src")
+        self.log("sessions/new.jsonl", "new", 300)
+        self.log("sessions/copy.jsonl.zst", "new", 300)
+        self.log("sessions/2026/01/only.jsonl.zst", "only", 400, session="two")
+        self.log("sessions/other.jsonl.zst", "other", 900, self.root.parent)
+        stats = self.run_cmd(*self.cli, "stats").stdout.splitlines()
+        self.assertEqual(
+            stats, [b"2 sessions, 700 tokens", b"only: 400", b"new: 200", b"old: 100"]
         )
+
+    def test_unreadable_compressed_log_preserves_card(self):
+        self.log("sessions/new.jsonl", "new", 300)
+        (self.home / "sessions/bad.jsonl.zst").write_bytes(b"invalid")
+        self.card.parent.mkdir()
+        self.card.write_bytes(b"existing")
+        result = self.run_cmd(*self.cli, "generate", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b".jsonl.zst", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertEqual(self.card.read_bytes(), b"existing")
 
     def test_commit(self):
         self.log("sessions/new.jsonl", "auto/b&c", 300)
